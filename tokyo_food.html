@@ -1,0 +1,109 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>도쿄 먹거리 쇼핑</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#303d30;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:760px;margin:auto;padding:18px 16px 40px}header{background:#dce5d0;border-radius:24px;padding:24px}h1{font-size:28px;margin:8px 0}h2{font-size:20px}small,.muted{color:#687565;font-size:13px}button,input,select{font:inherit;border:1px solid #cdd4c4;border-radius:12px;padding:12px;background:white;color:inherit;min-height:44px}button{cursor:pointer}button.primary,.active{background:#526d45;color:white;border-color:#526d45}nav{position:sticky;top:0;z-index:2;background:#f7f5ed;padding:10px 0;display:flex;gap:8px}nav button{flex:1}section,.item{background:#fff;border:1px solid #e4e5db;border-radius:16px;padding:14px;margin:8px 0}.item{display:flex;gap:10px;align-items:center}.info{flex:1;min-width:0}.info b{display:block;margin-bottom:5px}.info small{display:block;line-height:1.5}.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools input{min-width:0;flex:1}.full{width:100%;margin:5px 0}.stats{display:flex;gap:8px;margin:12px 0}.stats div{flex:1;background:white;padding:12px;border-radius:14px}.stats strong{display:block;font-size:24px}.warn{color:#a13e31}.done b{text-decoration:line-through;opacity:.6}a{color:#526d45;font-size:13px}table{width:100%;border-collapse:collapse}td{padding:10px 4px;border-bottom:1px solid #eee}label{display:block;font-size:13px;color:#687565}input[type=number]{width:90px}input[type=checkbox]{width:24px;min-height:24px;accent-color:#526d45}summary{cursor:pointer;padding:10px 0;font-weight:bold}textarea{width:100%;font-size:16px} .hide{display:none}button:disabled{opacity:.5} @media(max-width:380px){main{padding:10px}.item{padding:10px}button{padding:9px}}
+</style><main><header><small>2027년 1월 · 도쿄</small><h1>도쿄 먹거리 쇼핑</h1><div>말차와 호지차, 일본 간식 탐방</div><small>와사비맛 제외 · 원재료 확인 권장</small></header><div class="stats" id="stats"></div><nav><button id="rec" class="active">추천 상품</button><button id="mine">내 구매 리스트</button></nav><div id="recommend"><input id="search" class="full" placeholder="한국어 또는 일본어 상품 검색"><select id="category" class="full"></select><div id="items"></div></div><div id="shopping" class="hide"><section><h2>예산 관리</h2><label>100엔당 원화 (예시 환율)</label><input type="number" id="rate" min="0" value="920"><div id="total"></div></section><div id="chosen"></div><section><h2>직접 상품 추가</h2><div class="tools"><input id="custom" placeholder="상품 이름"><button id="addcustom">추가</button></div></section><section><h2>목록 백업</h2><div class="tools"><button id="copy">구매 목록 복사</button><button id="backup">백업 만들기</button><button id="restore">복원하기</button></div><textarea id="backuptext" rows="4" placeholder="백업 데이터 또는 복사할 목록" class="hide"></textarea><small id="status"></small></section></div><section><h2>매장별 쇼핑 가이드</h2><p>돈키호테 · 마트 — 캔디, 젤리, 초콜릿, 감자칩</p><p>칼디 — 스프레드, 홈카페, 조미료</p><p>세이조이시이 — 고급 쿠키와 식재료</p><p>도쿄역 그란스타 · 백화점 — 선물용 디저트</p><p>차 전문점 — 말차, 호지차, 차 사탕</p><p>무인양품 · 편의점 — 바움쿠헨, 시즌 간식</p></section><section><h2>일본어 패키지 읽는 팁</h2><table id="tips"></table><h3 class="warn">와사비 주의 표현</h3><table id="warnings"></table><small>원재료명(原材料名)을 확인하세요. 육류 함유 식품은 한국 반입 규정을 확인하세요. 상품명과 구매처는 검색용 참고이며 재고·가격·한정 여부는 현지 확인이 필요합니다.</small></section><small id="storage"></small></main><script>
+const raw=`말차·호지차 캔디|마트·차 전문점
+칸로 금의 밀크캔디 말차라떼|金のミルク 抹茶ラテ|200~300
+UHA 특농밀크 말차|特濃ミルク8.2 抹茶|198
+에이타로 일본의 차 사탕|榮太樓 日本の茶飴|300~650
+나카무라 토키치 호지차 사탕|中村藤吉 ほうじ茶飴|540
+모리한 말차 수정 사탕|森半 抹茶水晶飴|300~450
+사쿠마 말차 밀크캔디|サクマ 抹茶みるく|150~300
+기온 츠지리 말차 사탕|祇園辻利 抹茶あめ|400~700
+#말차·호지차 초콜릿과 과자|마트·세이조이시이
+멜티키스 말차|メルティーキッス 抹茶|250~400
+로이스 생초콜릿 말차|ロイズ 生チョコ 抹茶|1000~1300
+킷캣 진한 말차|キットカット 濃い抹茶|300~500
+킷캣 호지차|キットカット ほうじ茶|400~1000
+포키 진한 말차|ポッキー 抹茶|180~350
+알포트 말차|アルフォート 抹茶|150~250
+세이조이시이 말차 폴보로네|成城石井 抹茶 ポルボローネ|400~700
+세이조이시이 호지차 폴보로네|成城石井 ほうじ茶 ポルボローネ|400~700
+모헤지 호지차 카린토|もへじ ほうじ茶かりんとう|200~350
+무인양품 말차 바움쿠헨|無印良品 抹茶バウム|180~250
+무인양품 호지차 바움쿠헨|無印良品 ほうじ茶バウム|180~250
+이토큐에몬 말차 랑그드샤|伊藤久右衛門 抹茶ラングドシャ|800~2000
+#캔디와 젤리|돈키호테·마트
+칸로 금의 밀크캔디|金のミルク
+UHA 특농밀크 소금우유|特濃ミルク 塩ミルク
+극상 꿀홍차 캔디|極上はちみつ紅茶キャンディ
+퓨레구미 프리미엄|ピュレグミ プレミアム
+구미첼|グミッツェル
+닌자메시 철의 갑옷|忍者めし 鉄の鎧
+샤카샤카 구미|シャカシャカグミ
+코로로 구미|コロロ
+마로쉬|マロッシュ
+메이지 과즙구미|果汁グミ
+오토코우메 구미|男梅グミ
+하이츄 프리미엄|ハイチュウ プレミアム
+#겨울 시즌 간식|마트·편의점
+멜티키스 딸기|メルティーキッス いちご
+롯데 겨울 초코파이|冬のチョコパイ
+부르봉 코나유키 쇼콜라|粉雪ショコラ
+겨울의 쿠치도케 포키|冬のくちどけポッキー
+츠부츠부 딸기 포키|つぶつぶいちごポッキー
+컨트리맘 시즌 쿠키|カントリーマアム 限定
+티롤 키나코 모찌 초콜릿|チロルチョコ きなこもち
+고구마 말랭이|干し芋
+아마구리 구운 밤|甘栗
+#짭짤한 과자|돈키호테·마트
+자가포쿠루|じゃがポックル
+자가리코 명란버터|じゃがりこ たらこバター
+카타아게 포테이토 블랙페퍼|堅あげポテト ブラックペッパー
+코이케야 퓨어 포테이토|ピュアポテト
+칼비 행복버터 감자칩|しあわせバター
+부르봉 치즈 오카키|チーズおかき
+해피턴|ハッピーターン
+카키노타네 오리지널|亀田の柿の種
+산코 치즈 아몬드|チーズアーモンド
+캇파 에비센|かっぱえびせん
+나토리 치즈타라|チーズ鱈
+칩스타 김소금맛|チップスター のりしお
+#칼디 추천 먹거리|칼디
+메론빵 스프레드|ぬって焼いたらメロンパン|300~450
+카레빵 스프레드|ぬって焼いたらカレーパン|300~450
+퀸아망 스프레드|ぬって焼いたらクイニーアマン|300~450
+판다 안닌도후|パンダ杏仁豆腐
+모헤지 흑당 호두|黒糖くるみ
+로열 밀크티 베이스|ロイヤルミルクティーベース
+모헤지 우지 말차라떼|宇治抹茶ラテ
+모헤지 호지차라떼|ほうじ茶ラテ
+샐러드 우마타레 드레싱|サラダの旨たれ
+#도쿄 선물용 디저트|도쿄역·백화점
+뉴욕 퍼펙트 치즈|ニューヨークパーフェクトチーズ
+도쿄 밀크 치즈 팩토리|東京ミルクチーズ工場
+오드리 글레이시아|オードリー グレイシア
+튤립 로즈|TOKYOチューリップローズ
+프레스 버터 샌드|プレスバターサンド
+코코리스 샌드쿠키|COCORIS サンドクッキー
+더 메이플 마니아|ザ・メープルマニア
+킷사텐니 코이시테 타르트|喫茶店に恋して
+자가볼더|じゃがボルダ
+고마타마고|ごまたまご
+캡틴 스위츠 버거|キャプテンスイーツバーガー
+야마모토야마 말차·호지차 휘낭시에|山本山 フィナンシェ
+#말차·호지차 홈카페|차 전문점·마트
+마루큐코야마엔 말차|丸久小山園 抹茶
+잇포도 말차|一保堂 抹茶
+나카무라 토키치 말차|中村藤吉 抹茶
+모리한 호지차 파우더|森半 ほうじ茶パウダー
+이토엔 호지차 분말|伊藤園 ほうじ茶 粉末
+블렌디 말차 오레|ブレンディ 抹茶オレ
+블렌디 호지차 오레|ブレンディ ほうじ茶オレ
+#마트 식재료와 조미료|마트·칼디
+카야노야 다시팩|茅乃舎だし
+모모야 타베루 라유|桃屋 食べるラー油
+S&B 골든카레|ゴールデンカレー
+하우스 자바카레|ジャワカレー
+큐피 참깨 드레싱|キユーピー ごまドレッシング
+미츠칸 유자폰즈|ミツカン ゆずぽん
+나가타니엔 연어 오차즈케|永谷園 さけ茶づけ
+마루미야 명란 후리카케|丸美屋 明太子ふりかけ
+미시마 유카리|三島 ゆかり
+마츠타케 맑은 국|松茸の味 お吸いもの
+키나코 가루|きなこ
+쿠로미츠 흑당 시럽|黒蜜
+유자코쇼|柚子胡椒
+시치미|七味
+일본산 팥앙금|あんこ`;
+let data=[],groups=[];for(const block of raw.split('#')){let [head,...lines]=block.trim().split('\n');let [g,shop]=head.split('|');groups.push(g);for(const line of lines){let [name,jp,price]=line.split('|');data.push({id:String(data.length),name,jp,price,g,shop})}}
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let state={list:{},custom:[],rate:920};try{let s=localStorage.getItem('tokyo-food-v1');if(s)state=JSON.parse(s)}catch(e){};function save(){try{localStorage.setItem('tokyo-food-v1',JSON.stringify(state));$('storage').textContent='이 브라우저에 자동 저장됨 · 여행 전 재실행하여 확인하세요.'}catch(e){$('storage').textContent='자동 저장 불가 · 백업 데이터를 복사해 보관하세요.'}}function all(){return [...data,...state.custom]}function warning(x){return /오차즈케|후리카케|카키노타네|오카키|쌀과자|드레싱/.test(x.name)}function info(x){return `<b>${esc(x.name)}</b><small>${esc(x.jp)} · ${esc(x.shop)}</small><small>${x.price?'참고가 ¥'+esc(x.price)+' · ':''}${x.g.includes('겨울')?'시즌 상품 후보':x.name==='구미첼'?'SNS 인기 간식 후보':x.g.includes('선물')?'선물용 추천':'현지 먹거리 추천'}</small>${warning(x)?'<small class="warn">와사비 원재료 확인</small>':''}<a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(x.jp||x.name)}">상품 사진 검색 ↗</a>`}function render(){let entries=Object.entries(state.list);$('stats').innerHTML=`<div><small>추천 상품</small><strong>${data.length-data.filter(x=>state.list[x.id]).length}</strong></div><div><small>구매 예정</small><strong>${entries.filter(([k,v])=>!v.done).length}</strong></div><div><small>구매 완료</small><strong>${entries.filter(([k,v])=>v.done).length}</strong></div>`;let q=$('search').value.toLowerCase(),g=$('category').value;let filtered=data.filter(x=>!state.list[x.id]&&(!g||x.g===g)&&(x.name+' '+x.jp).toLowerCase().includes(q));$('items').innerHTML=groups.map(group=>{let a=filtered.filter(x=>x.g===group);return a.length?`<h2>${esc(group)} <small>${a.length}개</small></h2>`+a.map(x=>`<div class="item"><div class="info">${info(x)}</div><button class="primary" data-add="${x.id}">＋ 추가</button></div>`).join(''):''}).join('')||'<section>표시할 상품이 없습니다.</section>';$('chosen').innerHTML=all().filter(x=>state.list[x.id]).map(x=>{let v=state.list[x.id];return `<section class="${v.done?'done':''}"><div class="item" style="border:0;padding:0"><input type="checkbox" aria-label="구매 완료" data-done="${x.id}" ${v.done?'checked':''}><div class="info">${info(x)}</div><button data-remove="${x.id}" aria-label="목록에서 제외">×</button></div><div class="tools"><label>수량<br><input type="number" min="1" data-qty="${x.id}" value="${v.qty}"></label><label>단가(엔)<br><input type="number" min="0" data-price="${x.id}" value="${esc(v.price)}" placeholder="미입력"></label></div></section>`}).join('')||'<section>추천 상품에서 원하는 상품을 추가하세요.</section>';totals();save()}function totals(){let v=Object.values(state.list),t=v.reduce((s,x)=>s+(Number(x.price)||0)*x.qty,0);$('total').innerHTML=`<h2>¥${t.toLocaleString()} · ${Math.round(t*state.rate/100).toLocaleString()}원</h2><small>가격 미입력 ${v.filter(x=>x.price==='').length}종 · 총 ${v.reduce((s,x)=>s+x.qty,0)}개</small>`}function add(id){state.list[id]={qty:1,price:'',done:false};render()}$('category').innerHTML='<option value="">전체 카테고리</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');$('search').oninput=render;$('category').onchange=render;function tab(m){$('recommend').classList.toggle('hide',m);$('shopping').classList.toggle('hide',!m);$('rec').classList.toggle('active',!m);$('mine').classList.toggle('active',m)}$('rec').onclick=()=>tab(false);$('mine').onclick=()=>tab(true);document.addEventListener('click',e=>{let d=e.target.dataset;if(d.add!==undefined)add(d.add);if(d.remove!==undefined){delete state.list[d.remove];render()}});document.addEventListener('change',e=>{let d=e.target.dataset;if(d.done!==undefined){state.list[d.done].done=e.target.checked;render()}if(d.qty!==undefined){state.list[d.qty].qty=Math.max(1,Math.floor(Number(e.target.value)||1));render()}if(d.price!==undefined){state.list[d.price].price=e.target.value===''?'':Math.max(0,Number(e.target.value)||0);totals();save()}});$('rate').value=state.rate;$('rate').oninput=()=>{state.rate=Math.max(0,Number($('rate').value)||0);totals();save()};$('addcustom').onclick=()=>{let name=$('custom').value.trim();if(!name)return;let id='c'+Date.now();state.custom.push({id,name,jp:'',g:'직접 추가',shop:'미정'});$('custom').value='';add(id)};function show(t){$('backuptext').classList.remove('hide');$('backuptext').value=t;$('backuptext').focus();$('backuptext').select()}$('copy').onclick=()=>{let t=all().filter(x=>state.list[x.id]).map(x=>`${state.list[x.id].done?'☑':'□'} ${x.name} × ${state.list[x.id].qty}`).join('\n');show(t);if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});$('status').textContent='텍스트를 길게 눌러 복사할 수도 있습니다.'};$('backup').onclick=()=>{show(JSON.stringify(state));$('status').textContent='백업 데이터를 전체 복사하여 메모 앱에 보관하세요.'};$('restore').onclick=()=>{let a=$('backuptext');if(a.classList.contains('hide')){show('');$('status').textContent='백업 데이터를 붙여넣고 복원하기를 다시 누르세요.';return}try{let s=JSON.parse(a.value);if(!s.list||!Array.isArray(s.custom)||!Number.isFinite(s.rate)||!Object.values(s.list).every(v=>Number.isFinite(v.qty)&&v.qty>=1))throw Error();if(confirm('현재 목록을 백업 목록으로 교체할까요?')){state=s;$('rate').value=s.rate;render();$('status').textContent='복원 완료'}}catch(e){$('status').textContent='올바른 백업 데이터를 붙여넣으세요.'}};function table(id,s){$(id).innerHTML=s.split('|').map(x=>{let [a,b]=x.split(':');return `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`}).join('')}table('tips','抹茶:말차|濃い抹茶:진한 말차|宇治抹茶:우지 말차|ほうじ茶:호지차|玄米茶:현미녹차|紅茶:홍차|飴・キャンディ:사탕|グミ:젤리|生チョコ:생초콜릿|きなこ:볶은 콩가루|黒蜜:흑당 시럽|黒ごま:흑임자|栗:밤|さつまいも:고구마|苺・いちご:딸기|練乳:연유|塩バター:소금버터|たらこ:명란|明太子:매운 명란|冬季限定:겨울 한정|期間限定:기간 한정|地域限定:지역 한정|日本限定:일본 한정|東京限定:도쿄 한정|店舗限定:매장 한정|新発売:신상품|お徳用:실속형 대용량|個包装:개별 포장|賞味期限:품질유지기한|要冷蔵:냉장 보관');table('warnings','わさび・ワサビ・山葵:와사비|わさび味:와사비맛|わさび風味:와사비 풍미|本わさび:본와사비|わさび醤油:와사비 간장|わさびマヨ:와사비 마요네즈|西洋わさび:서양 고추냉이');render();</script></html>
